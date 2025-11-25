@@ -10,23 +10,11 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "../ui/sheet";
 
 const adminSidebarMenuItems = [
   {
-    id: "dashboard",
-    label: "Dashboard",
-    path: "/admin/dashboard",
-    icon: <LayoutDashboard />,
-  },
-  {
     id: "products",
     label: "Products",
     path: "/admin/products",
     icon: <ShoppingBasket />,
-  },
-  {
-    id: "orders",
-    label: "Orders",
-    path: "/admin/orders",
-    icon: <BadgeCheck />,
-  },
+  }
 ];
 
 function MenuItems({ setOpen }) {
@@ -38,7 +26,7 @@ function MenuItems({ setOpen }) {
         <div
           key={menuItem.id}
           onClick={() => {
-            navigate(menuItem.path);
+            navigate('/admin/products');
             setOpen ? setOpen(false) : null;
           }}
           className="flex cursor-pointer text-xl items-center gap-2 rounded-md px-3 py-2 text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -71,7 +59,7 @@ function AdminSideBar({ open, setOpen }) {
       </Sheet>
       <aside className="hidden w-64 flex-col border-r bg-background p-6 lg:flex">
         <div
-          onClick={() => navigate("/admin/dashboard")}
+          onClick={() => navigate("/admin/products")}
           className="flex cursor-pointer items-center gap-2"
         >
           <ChartNoAxesCombined size={30} />

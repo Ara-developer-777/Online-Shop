@@ -5,17 +5,19 @@ import UserCartItemsContent from "@/components/shopping-view/cart-items-content"
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { createNewOrder } from "@/store/shop/order-slice";
-import { Navigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom"; 
 import { useToast } from "@/components/ui/use-toast";
 
 function ShoppingCheckout() {
   const { cartItems } = useSelector((state) => state.shopCart);
   const { user } = useSelector((state) => state.auth);
-  const { approvalURL } = useSelector((state) => state.shopOrder);
+  
   const [currentSelectedAddress, setCurrentSelectedAddress] = useState(null);
   const [isPaymentStart, setIsPaymemntStart] = useState(false);
   const dispatch = useDispatch();
   const { toast } = useToast();
+  const navigate = useNavigate();
+  
 
   console.log(currentSelectedAddress, "cartItems");
 
@@ -41,14 +43,17 @@ function ShoppingCheckout() {
 
       return;
     }
-    if (currentSelectedAddress === null) {
+    
+    // !!! ГЛАВНОЕ ИСПРАВЛЕНИЕ: ПРОВЕРКА АДРЕСА !!!
+    if (!currentSelectedAddress) {
       toast({
-        title: "Please select one address to proceed.",
+        title: "Пожалуйста, выберите адрес!",
+        description: "Для оформления заказа необходимо выбрать адрес доставки.",
         variant: "destructive",
       });
-
       return;
     }
+    // !!! КОНЕЦ ИСПРАВЛЕНИЯ !!!
 
     const orderData = {
       userId: user?.id,
@@ -71,8 +76,8 @@ function ShoppingCheckout() {
         phone: currentSelectedAddress?.phone,
         notes: currentSelectedAddress?.notes,
       },
-      orderStatus: "pending",
-      paymentMethod: "paypal",
+      orderStatus: "pending", 
+      paymentMethod: "Manual", 
       paymentStatus: "pending",
       totalAmount: totalCartAmount,
       orderDate: new Date(),
@@ -81,20 +86,36 @@ function ShoppingCheckout() {
       payerId: "",
     };
 
+    setIsPaymemntStart(true);
+
     dispatch(createNewOrder(orderData)).then((data) => {
-      console.log(data, "sangam");
+      console.log(data, "Order Creation Response");
+      
       if (data?.payload?.success) {
-        setIsPaymemntStart(true);
+        setIsPaymemntStart(false);
+        const newOrderId = data?.payload?.orderId;
+        
+        toast({
+            title: "✅ Ваш заказ успешно создан!",
+            description: `ID заказа: ${newOrderId}. Перенаправление на главную через 3 секунды.`,
+            variant: "default",
+        });
+
+        setTimeout(() => {
+            navigate("/");
+        }, 3000);
+        
       } else {
         setIsPaymemntStart(false);
+        toast({
+            title: "❌ Ошибка при создании заказа!",
+            description: "Проверьте консоль сервера для деталей.",
+            variant: "destructive",
+        });
       }
     });
   }
-
-  if (approvalURL) {
-    window.location.href = approvalURL;
-  }
-
+  
   return (
     <div className="flex flex-col">
       <div className="relative h-[300px] w-full overflow-hidden">
@@ -108,7 +129,7 @@ function ShoppingCheckout() {
         <div className="flex flex-col gap-4">
           {cartItems && cartItems.items && cartItems.items.length > 0
             ? cartItems.items.map((item) => (
-                <UserCartItemsContent cartItem={item} />
+                <UserCartItemsContent key={item.productId} cartItem={item} />
               ))
             : null}
           <div className="mt-8 space-y-4">
@@ -118,10 +139,14 @@ function ShoppingCheckout() {
             </div>
           </div>
           <div className="mt-4 w-full">
-            <Button onClick={handleInitiatePaypalPayment} className="w-full">
+            <Button 
+                onClick={handleInitiatePaypalPayment} 
+                className="w-full"
+                disabled={isPaymentStart || !currentSelectedAddress} // УСЛОВИЕ: БЛОКИРОВАТЬ, ЕСЛИ НЕТ АДРЕСА
+            >
               {isPaymentStart
-                ? "Processing Paypal Payment..."
-                : "Checkout with Paypal"}
+                ? "Обработка заказа..." 
+                : "Подтвердить заказ"} 
             </Button>
           </div>
         </div>

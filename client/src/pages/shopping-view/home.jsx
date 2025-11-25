@@ -29,7 +29,14 @@ import { useNavigate } from "react-router-dom";
 import { addToCart, fetchCartItems } from "@/store/shop/cart-slice";
 import { useToast } from "@/components/ui/use-toast";
 import ProductDetailsDialog from "@/components/shopping-view/product-details";
-import { getFeatureImages } from "@/store/common-slice";
+// import { getFeatureImages } from "@/store/common-slice"; // Не используется
+
+// Статические изображения для слайдера, импортированные локально
+const bannerImages = [
+  { image: bannerOne, alt: "New Winter Collection" },
+  { image: bannerTwo, alt: "Summer Sale" },
+  { image: bannerThree, alt: "Kids Fashion" },
+];
 
 const categoriesWithIcon = [
   { id: "men", label: "Men", icon: ShirtIcon },
@@ -52,7 +59,9 @@ function ShoppingHome() {
   const { productList, productDetails } = useSelector(
     (state) => state.shopProducts
   );
-  const { featureImageList } = useSelector((state) => state.commonFeature);
+
+  // featureImageList больше не используется, так как мы используем локальные импорты
+  // const { featureImageList } = useSelector((state) => state.commonFeature);
 
   const [openDetailsDialog, setOpenDetailsDialog] = useState(false);
 
@@ -97,13 +106,14 @@ function ShoppingHome() {
     if (productDetails !== null) setOpenDetailsDialog(true);
   }, [productDetails]);
 
+  // Логика автоматической смены слайдов, теперь основана на локальном массиве bannerImages
   useEffect(() => {
     const timer = setInterval(() => {
-      setCurrentSlide((prevSlide) => (prevSlide + 1) % featureImageList.length);
-    }, 15000);
+      setCurrentSlide((prevSlide) => (prevSlide + 1) % bannerImages.length);
+    }, 5000);
 
     return () => clearInterval(timer);
-  }, [featureImageList]);
+  }, [bannerImages]);
 
   useEffect(() => {
     dispatch(
@@ -114,19 +124,22 @@ function ShoppingHome() {
     );
   }, [dispatch]);
 
-  console.log(productList, "productList");
+  // console.log(productList, "productList");
 
-  useEffect(() => {
+  // getFeatureImages больше не нужен
+  /* useEffect(() => {
     dispatch(getFeatureImages());
-  }, [dispatch]);
+  }, [dispatch]); */
 
   return (
-    <div className="flex flex-col min-h-screen">
-      <div className="relative w-full h-[600px] overflow-hidden">
-        {featureImageList && featureImageList.length > 0
-          ? featureImageList.map((slide, index) => (
+    <div className="flex flex-col min-h-screen pt-4 pb-8">
+      {/* Контейнер Слайдера: центрирован, ограничен по ширине, с закругленными углами и тенью */}
+      <div className="relative w-full max-w-7xl mx-auto h-[500px] overflow-hidden rounded-2xl shadow-2xl">
+        {bannerImages && bannerImages.length > 0
+          ? bannerImages.map((slide, index) => (
               <img
                 src={slide?.image}
+                alt={slide?.alt || `Баннер ${index + 1}`}
                 key={index}
                 className={`${
                   index === currentSlide ? "opacity-100" : "opacity-0"
@@ -140,8 +153,8 @@ function ShoppingHome() {
           onClick={() =>
             setCurrentSlide(
               (prevSlide) =>
-                (prevSlide - 1 + featureImageList.length) %
-                featureImageList.length
+                (prevSlide - 1 + bannerImages.length) %
+                bannerImages.length
             )
           }
           className="absolute top-1/2 left-4 transform -translate-y-1/2 bg-white/80"
@@ -153,7 +166,7 @@ function ShoppingHome() {
           size="icon"
           onClick={() =>
             setCurrentSlide(
-              (prevSlide) => (prevSlide + 1) % featureImageList.length
+              (prevSlide) => (prevSlide + 1) % bannerImages.length
             )
           }
           className="absolute top-1/2 right-4 transform -translate-y-1/2 bg-white/80"
